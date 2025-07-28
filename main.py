@@ -199,3 +199,37 @@ class ShortlinkDB:
             finally:
                 conn.close()
 
+    def record_click(self, code: str) -> str | None:
+        now = self._now_iso()
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    "SELECT target_url FROM links WHERE code = ?", (code,)
+                ).fetchone()
+                if not row:
+                    return None
+                conn.execute(
+                    """
+                    UPDATE links
+                    SET clicks = clicks + 1, last_clicked_at = ?
+                    WHERE code = ?
+                    """,
+                    (now, code),
+                )
+                conn.commit()
+                return str(row["target_url"])
+            finally:
+                conn.close()
+
+    def delete_link(self, code: str) -> bool:
+        with self._lock:
+            conn = self._connect()
+            try:
+                cursor = conn.execute("DELETE FROM links WHERE code = ?", (code,))
+                conn.commit()
+                return cursor.rowcount > 0
+            finally:
+                conn.close()
+
+
