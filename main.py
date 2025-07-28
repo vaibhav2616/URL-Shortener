@@ -81,3 +81,56 @@ class DuplicateCodeError(Exception):
     """Raised when a requested custom alias already exists."""
 
 
+class ShortlinkDB:
+    """SQLite storage for shortened URLs and click analytics."""
+
+    def __init__(self, db_path: Path = DEFAULT_DB_PATH) -> None:
+        self.db_path = Path(db_path)
+        self._lock = threading.Lock()
+        self._init_schema()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init_schema(self) -> None:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS links (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        code TEXT NOT NULL UNIQUE,
+                        target_url TEXT NOT NULL,
+                        title TEXT NOT NULL DEFAULT '',
+                        clicks INTEGER NOT NULL DEFAULT 0,
+                        created_at TEXT NOT NULL,
+                        last_clicked_at TEXT
+                    )
+                    """
+                )
+                count = conn.execute("SELECT COUNT(*) FROM links").fetchone()[0]
+                if count == 0:
+                    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    conn.executemany(
+                        """
+                        INSERT INTO links (code, target_url, title, clicks, created_at, last_clicked_at)
+                        VALUES (?, ?, ?, ?, ?, NULL)
+                        """,
+                        [(code, url, title, clicks, now) for (code, url, title, clicks) in SEED_LINKS],
+                    )
+                conn.commit()
+            finally:
+                conn.close()
+
+    @staticmethod
+    def _now_iso() -> str:
+        return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    @staticmethod
+    def _random_code(length: int = 6) -> str:
+        return "".join(secrets.choice(ALPHABET) for _ in range(length))
+
