@@ -165,3 +165,37 @@ class ShortlinkDB:
             finally:
                 conn.close()
 
+    def create_link(self, payload: LinkCreate) -> dict[str, Any]:
+        now = self._now_iso()
+        title = payload.title or urlparse(payload.target_url).netloc
+        with self._lock:
+            conn = self._connect()
+            try:
+                if payload.custom_code:
+                    code = payload.custom_code
+                    exists = conn.execute(
+                        "SELECT 1 FROM links WHERE code = ?", (code,)
+                    ).fetchone()
+                    if exists:
+                        raise DuplicateCodeError(f"Alias '{code}' is already in use.")
+                else:
+                    code = self._random_code()
+                    while conn.execute("SELECT 1 FROM links WHERE code = ?", (code,)).fetchone():
+                        code = self._random_code()
+
+                cursor = conn.execute(
+                    """
+                    INSERT INTO links (code, target_url, title, clicks, created_at, last_clicked_at)
+                    VALUES (?, ?, ?, 0, ?, NULL)
+                    """,
+                    (code, payload.target_url, title, now),
+                )
+                conn.commit()
+                row = conn.execute(
+                    "SELECT id, code, target_url, title, clicks, created_at, last_clicked_at FROM links WHERE id = ?",
+                    (cursor.lastrowid,),
+                ).fetchone()
+                return dict(row)
+            finally:
+                conn.close()
+
