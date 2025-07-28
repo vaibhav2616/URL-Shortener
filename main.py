@@ -134,3 +134,34 @@ class ShortlinkDB:
     def _random_code(length: int = 6) -> str:
         return "".join(secrets.choice(ALPHABET) for _ in range(length))
 
+    def list_links(self) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(
+                    """
+                    SELECT id, code, target_url, title, clicks, created_at, last_clicked_at
+                    FROM links
+                    ORDER BY id DESC
+                    """
+                ).fetchall()
+                return [dict(r) for r in rows]
+            finally:
+                conn.close()
+
+    def get_link(self, code: str) -> dict[str, Any] | None:
+        with self._lock:
+            conn = self._connect()
+            try:
+                row = conn.execute(
+                    """
+                    SELECT id, code, target_url, title, clicks, created_at, last_clicked_at
+                    FROM links
+                    WHERE code = ?
+                    """,
+                    (code,),
+                ).fetchone()
+                return dict(row) if row else None
+            finally:
+                conn.close()
+
