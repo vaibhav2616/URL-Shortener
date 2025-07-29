@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShortLink Studio — Beginner Redirects & Analytics</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div>
+        <span class="badge">Level 4 • Redirects, Conflicts &amp; Analytics</span>
+        <h1>ShortLink Studio</h1>
+        <p class="subtitle">
+          Learn URL validation, <code>409 Conflict</code> handling, HTTP <code>307</code> redirects, and click tracking.
+        </p>
+      </div>
+      <a href="/docs" target="_blank" rel="noopener" class="btn btn-secondary">API Docs (/docs) ↗</a>
+    </header>
+
+    <section class="card">
+      <h2>Shorten a URL</h2>
+      <form id="link-form" class="form-grid">
+        <label class="span-2">
+          Destination URL
+          <input type="url" id="target-url" placeholder="https://docs.python.org/3/tutorial/" required />
+        </label>
+        <label>
+          Custom Alias (optional)
+          <input type="text" id="custom-code" maxlength="32" placeholder="e.g. py-tutorial" />
+        </label>
+        <label>
+          Label / Title (optional)
+          <input type="text" id="link-title" maxlength="120" placeholder="e.g. Python Tutorial" />
+        </label>
+        <div class="submit-row span-2">
+          <button type="submit" class="btn btn-primary">Create Short Link</button>
+          <p id="form-feedback" class="feedback" role="status"></p>
+        </div>
+      </form>
+    </section>
+
+  </div>
+</body>
+</html>
