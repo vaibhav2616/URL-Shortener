@@ -233,3 +233,36 @@ class ShortlinkDB:
                 conn.close()
 
 
+def create_app(db: ShortlinkDB | None = None) -> FastAPI:
+    active_db = db or ShortlinkDB()
+
+    app = FastAPI(
+        title="ShortLink Studio API",
+        description="Beginner Foundation Level 4: URL validation, short codes, HTTP redirects & analytics.",
+        version="1.0.0",
+    )
+
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def serve_home() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/api/links")
+    def list_links() -> dict[str, Any]:
+        links = active_db.list_links()
+        total_clicks = sum(int(link["clicks"]) for link in links)
+        return {"links": links, "count": len(links), "total_clicks": total_clicks}
+
+    @app.get("/api/links/{code}", response_model=LinkOut)
+    def get_link(code: str) -> dict[str, Any]:
+        link = active_db.get_link(code)
+        if link is None:
+            raise HTTPException(status_code=404, detail="Short link not found")
+        return link
+
+
+    return app
+
+
+app = create_app()
