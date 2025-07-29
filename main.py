@@ -261,6 +261,25 @@ def create_app(db: ShortlinkDB | None = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Short link not found")
         return link
 
+    @app.post("/api/links", response_model=LinkOut, status_code=status.HTTP_201_CREATED)
+    def create_link(payload: LinkCreate) -> dict[str, Any]:
+        try:
+            return active_db.create_link(payload)
+        except DuplicateCodeError as err:
+            raise HTTPException(status_code=409, detail=str(err)) from err
+
+    @app.delete("/api/links/{code}")
+    def delete_link(code: str) -> dict[str, Any]:
+        if not active_db.delete_link(code):
+            raise HTTPException(status_code=404, detail="Short link not found")
+        return {"deleted": True, "code": code}
+
+    @app.get("/s/{code}")
+    def redirect_shortlink(code: str) -> RedirectResponse:
+        target = active_db.record_click(code)
+        if target is None:
+            raise HTTPException(status_code=404, detail="Short link not found")
+        return RedirectResponse(url=target, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
 
     return app
 
