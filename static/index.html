@@ -41,6 +41,26 @@
       </form>
     </section>
 
+    <section class="stats-bar">
+      <div class="card mini-stat">
+        <span class="hint">Active Short Links</span>
+        <strong id="total-links">0</strong>
+      </div>
+      <div class="card mini-stat">
+        <span class="hint">Total Redirect Clicks</span>
+        <strong id="total-clicks">0</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="list-header">
+        <h2>Your Links</h2>
+        <button type="button" id="refresh-btn" class="btn btn-secondary">Refresh Stats</button>
+      </div>
+      <div id="links-list" class="links-list"></div>
+    </section>
   </div>
+
+  <script src="/static/app.js"></script>
 </body>
 </html>
