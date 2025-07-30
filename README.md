@@ -4,6 +4,8 @@
 
 A URL shortener and click-analytics web app built with **FastAPI** and **SQLite**, teaching real-world HTTP redirects (`307`), URL validation, random token generation (`secrets`), and `409 Conflict` handling.
 
+![ShortLink Studio Preview](preview.png)
+
 ## What You Will Learn
 
 - Generating URL-safe random codes with Python's `secrets` module
