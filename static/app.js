@@ -100,3 +100,39 @@ function renderLinks(links) {
   }
 }
 
+async function loadLinks() {
+  const data = await apiJson("/api/links");
+  el.totalLinks.textContent = String(data.count);
+  el.totalClicks.textContent = String(data.total_clicks);
+  renderLinks(data.links);
+}
+
+el.linkForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  el.formFeedback.textContent = "";
+  el.formFeedback.className = "feedback";
+
+  try {
+    const created = await apiJson("/api/links", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        target_url: el.targetUrl.value,
+        custom_code: el.customCode.value || null,
+        title: el.linkTitle.value,
+      }),
+    });
+    el.linkForm.reset();
+    el.formFeedback.textContent = `Created /s/${created.code}!`;
+    el.formFeedback.classList.add("ok");
+    await loadLinks();
+  } catch (err) {
+    el.formFeedback.textContent = err.message;
+    el.formFeedback.classList.add("error");
+  }
+});
+
+el.refreshBtn.addEventListener("click", loadLinks);
+window.addEventListener("focus", loadLinks);
+
+loadLinks();
